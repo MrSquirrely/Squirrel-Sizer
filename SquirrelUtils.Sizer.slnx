@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SquirrelUtils.Sizer/SquirrelUtils.Sizer.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SquirrelUtils.Sizer.Tests/SquirrelUtils.Sizer.Tests.csproj" />
+  </Folder>
+</Solution>

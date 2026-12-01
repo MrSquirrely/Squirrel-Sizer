@@ -1,0 +1,24 @@
+name: Release
+
+# Runs when a version tag such as v3.0.0 is pushed.
+# Needs a repository secret named NUGET_API_KEY.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test --configuration Release
+      - run: dotnet pack src/SquirrelUtils.Sizer/SquirrelUtils.Sizer.csproj --configuration Release --output artifacts
+      - run: dotnet nuget push "artifacts/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
