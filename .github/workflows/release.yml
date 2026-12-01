@@ -1,7 +1,11 @@
 name: Release
 
-# Runs when a version tag such as v3.0.0 is pushed.
-# Needs a repository secret named NUGET_API_KEY.
+# Builds the NuGet package and publishes it to nuget.org using trusted publishing.
+# Runs when a version tag such as v3.0.0 is pushed; the tag sets the package version.
+#
+# Requires:
+#   - a trusted publishing policy on nuget.org for this repository and this workflow file (release.yml)
+#   - the repository variable NUGET_USER, set to the nuget.org user name that owns the policy
 on:
   push:
     tags: ['v*']
@@ -12,13 +16,38 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # lets the job request the GitHub OIDC token that nuget.org exchanges for a short-lived API key
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - run: dotnet test --configuration Release
-      - run: dotnet pack src/SquirrelUtils.Sizer/SquirrelUtils.Sizer.csproj --configuration Release --output artifacts
-      - run: dotnet nuget push "artifacts/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+      - name: Read version from tag
+        run: echo "PACKAGE_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - name: Test
+        run: dotnet test --configuration Release
+
+      - name: Pack
+        run: dotnet pack src/SquirrelUtils.Sizer/SquirrelUtils.Sizer.csproj --configuration Release --output artifacts -p:Version="$PACKAGE_VERSION"
+
+      - name: Upload package as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-package
+          path: artifacts/*
+
+      - name: NuGet login (trusted publishing)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Publish to nuget.org
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
