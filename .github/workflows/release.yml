@@ -20,9 +20,9 @@ jobs:
       contents: read
       id-token: write # lets the job request the GitHub OIDC token that nuget.org exchanges for a short-lived API key
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
@@ -36,7 +36,7 @@ jobs:
         run: dotnet pack src/SquirrelUtils.Sizer/SquirrelUtils.Sizer.csproj --configuration Release --output artifacts -p:Version="$PACKAGE_VERSION"
 
       - name: Upload package as workflow artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: nuget-package
           path: artifacts/*
